@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>KERF — Recursive Rhythm Lab</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0b0d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0b0d;--panel:#141418;--line:#26262d;--ink:#e9e7e1;--dim:#8a8892;--acc:#ff5a36;--acc2:#3fd6ff;--ok:#4dffa6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:14px}
+body{padding:10px 12px 40px;max-width:1200px;margin:0 auto;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button,select,input{font-family:inherit;font-size:15px;color:var(--ink)}
+button{background:#1d1d23;border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:40px;cursor:pointer}
+button:active{transform:translateY(1px)}
+button.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:700}
+button.ghost{background:transparent}
+select,input[type=number],input[type=text]{background:#1d1d23;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:40px;font-size:16px}
+input[type=number]{width:84px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.logo{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:26px;letter-spacing:.12em;margin-right:6px;line-height:1}
+.logo small{display:block;font-family:'IBM Plex Mono';font-size:10px;letter-spacing:.2em;color:var(--dim);font-weight:400;margin-top:3px}
+#play{min-width:96px;font-weight:700;font-size:16px}
+#play.playing{background:var(--ok);color:#111;border-color:var(--ok)}
+.grp{display:flex;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 6px}
+.grp label{color:var(--dim);font-size:11px;letter-spacing:.1em}
+.sp{flex:1}
+.macro{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.macro .row{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.14em;color:var(--dim)}
+.macro .val{font-family:'Space Grotesk';font-size:22px;color:var(--ink);letter-spacing:0}
+.macro .desc{font-size:12px;color:var(--dim);margin-top:4px;min-height:16px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#2b2b33}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--ink);margin-top:-10px;border:3px solid var(--bg)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#2b2b33}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ink);border:3px solid var(--bg)}
+#chaos::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(90deg,#3fd6ff,#4dffa6 35%,#ffd23f 60%,#ff5a36 85%,#ff2d6f)}
+#chaos::-webkit-slider-thumb{width:34px;height:34px;margin-top:-10px}
+#chaos{height:44px}
+.gridwrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:10px}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.toolbar button{min-height:36px;padding:6px 10px;font-size:13px}
+canvas{display:block;width:100%;touch-action:none}
+#grid{height:290px;border-radius:8px;background:#0e0e11}
+.selinfo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:12px;color:var(--dim);min-height:40px}
+.selinfo input[type=range]{width:140px}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-bottom:-1px;position:relative;z-index:1}
+.tabs button{border-radius:10px 10px 0 0;border-bottom:none;background:#111115;color:var(--dim);font-weight:500;letter-spacing:.08em;font-size:13px}
+.tabs button.on{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:0 12px 12px 12px;padding:12px}
+.panel h3{margin:4px 0 8px;font-family:'Space Grotesk';font-size:15px;letter-spacing:.06em}
+.panel p.hint{color:var(--dim);font-size:12px;margin:0 0 10px;line-height:1.5}
+.ctls{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 18px}
+.ctl{display:flex;flex-direction:column}
+.ctl .lab{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:4px}
+.ctl .lab b{color:var(--ink);font-weight:500}
+.sect{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.sect:first-child{border-top:none;margin-top:0;padding-top:0}
+.hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hd h3{flex:1}
+.chip{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+.orgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.org{border:1px solid var(--line);border-radius:10px;padding:10px;background:#101014}
+.org .top{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.org .name{font-family:'Space Grotesk';font-size:20px;font-weight:700;width:28px}
+.org canvas{height:34px;margin:4px 0}
+.kit{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.lane{border:1px solid var(--line);border-radius:10px;padding:10px;background:#101014}
+.lane .top{display:flex;gap:6px;align-items:center}
+.lane .top b{flex:1;font-family:'Space Grotesk'}
+.lane .top button{min-height:34px;padding:4px 10px}
+.children{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px}
+.child{border:1px solid var(--line);border-radius:10px;padding:6px;background:#101014}
+.child.aud{border-color:var(--acc2);box-shadow:0 0 0 1px var(--acc2)}
+.child canvas{height:54px;border-radius:6px;background:#0b0b0d}
+.child .btns{display:flex;gap:4px;margin-top:6px}
+.child .btns button{flex:1;min-height:34px;padding:4px;font-size:12px}
+.vault{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.vault button{font-size:12px}
+#wave{height:120px;background:#0b0b0d;border-radius:8px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.status{font-size:12px;color:var(--acc2);margin-top:8px;min-height:18px}
+#unlock{position:fixed;inset:0;background:rgba(5,5,7,.92);display:flex;align-items:center;justify-content:center;z-index:50;flex-direction:column;gap:14px;text-align:center;padding:20px}
+#unlock button{font-size:20px;padding:18px 34px;background:var(--acc);color:#111;font-weight:700;border:none;border-radius:14px}
+#unlock p{color:var(--dim);max-width:420px;line-height:1.5;font-size:13px}
+.hidden{display:none!important}
+.notes input{width:62px}
+.small{font-size:11px;color:var(--dim)}
+</style>
+</head>
+<body>
+
+<div id="unlock">
+  <div class="logo" style="font-size:44px">KERF<small>RECURSIVE RHYTHM LAB</small></div>
+  <button id="unlockBtn">Tap to start audio</button>
+  <p>iPad tip: audio starts on this tap. KERF asks for media playback so it should play even if the device is muted, but check your volume, and turn off Low Power Mode if playback stutters.</p>
+</div>
+
+<header>
+  <div class="logo">KERF<small>RECURSIVE RHYTHM LAB</small></div>
+  <button id="play">▶ PLAY</button>
+  <div class="grp"><label>BPM</label><button id="bpmDn" class="ghost">−</button><input id="bpm" type="number" min="40" max="300" step="1"><button id="bpmUp" class="ghost">+</button></div>
+  <div class="grp"><label>SEED</label><input id="seed" type="number" min="0" max="999999" style="width:96px"><button id="dice" title="New seed">🎲</button><select id="seedHist" title="Seed history"><option>history</option></select></div>
+  <div class="grp" id="idents"><button data-id="jungle">JUNGLE</button><button data-id="idm">IDM</button><button data-id="breakcore">BREAKCORE</button></div>
+  <div class="grp"><label>VOL</label><input id="vol" type="range" min="0" max="1" step="0.01" style="width:110px"></div>
+</header>
+
+<div class="macro">
+  <div class="row"><span>STRUCTURED GROOVE</span><span class="val" id="chaosVal">50%</span><span>TOTAL MUTATION</span></div>
+  <input id="chaos" type="range" min="0" max="1" step="0.005">
+  <div class="desc" id="chaosDesc"></div>
+</div>
+
+<div class="gridwrap">
+  <div class="toolbar">
+    <div class="grp"><button data-mode="select" class="on">Select</button><button data-mode="draw">Draw</button><button data-mode="erase">Erase</button></div>
+    <select id="drawRes" title="Draw resolution"><option value="1">1/16</option><option value="2">1/32</option><option value="3">1/16T</option><option value="4">1/64</option></select>
+    <button id="abOrig">A/B original</button>
+    <button id="showRef" class="on">Show reference</button>
+    <button id="lockKS">Lock kicks+snares</button>
+    <button id="clearLocks">Clear locks</button>
+    <span class="sp"></span>
+    <span class="small" id="gridInfo"></span>
+  </div>
+  <canvas id="grid"></canvas>
+  <div class="selinfo" id="selinfo">Tap a hit to select it. Locked hits survive every re-roll, mutation and generation.</div>
+</div>
+
+<div class="tabs" id="tabs">
+  <button data-tab="break" class="on">BREAK DNA</button>
+  <button data-tab="org">ORGANISMS</button>
+  <button data-tab="time">MICROTIME</button>
+  <button data-tab="genes">GENETICS</button>
+  <button data-tab="kit">KIT</button>
+  <button data-tab="export">EXPORT</button>
+</div>
+<div class="panel" id="panel"></div>
+
+<!-- ======================= CORE ENGINE (no DOM) ======================= -->
+<script id="core">
+const LANES=[{id:'K',name:'Kick',col:'#ff5a36'},{id:'S',name:'Snare',col:'#ffd23f'},{id:'G',name:'Ghost',col:'#b58cff'},{id:'H',name:'Hat',col:'#3fd6ff'},{id:'O',name:'Open',col:'#4dffa6'},{id:'P',name:'Perc',col:'#ff6fd8'}];
+const NL=LANES.length;
+const clamp=(x,a,b)=>x<a?a:x>b?b:x;
+function hash32(a,b,c,d){
+  let h=Math.imul((a|0)^0x9e3779b9,0x85ebca6b);
+  h^=Math.imul(b|0,0xc2b2ae35); h=Math.imul(h^(h>>>15),0x27d4eb2f);
+  h^=Math.imul(c|0,0x165667b1); h=Math.imul(h^(h>>>13),0x85ebca6b);
+  h^=Math.imul(d|0,0x9e3779b9); h=Math.imul(h^(h>>>16),0x7feb352d);
+  h^=h>>>15; return h>>>0;
+}
+const h01=(a,b,c,d)=>hash32(a,b||0,c||0,d||0)/4294967296;
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function euclid(len,hits,rot){
+  hits=clamp(hits,0,len); const p=[];
+  for(let i=0;i<len;i++) p.push(hits>0 && Math.floor(i*hits/len)!==Math.floor((i-1)*hits/len));
+  const r=[]; for(let i=0;i<len;i++) r.push(p[((i-rot)%len+len)%len]); return r;
+}
+const sortP=a=>a.sort((x,y)=>x.p-y.p||x.l-y.l);
+
+function builtinBreak(){
+  const e=[]; const add=(l,p,v)=>e.push({l,p,v,sl:-1,rv:false});
+  [0,2,10,11,16,18,26].forEach(p=>add(0,p,p%16==0?1:.85));
+  [4,7,9,12,15,20,23,25,30].forEach(p=>add(1,p,[7,9,15,23,25].includes(p)?.68:.95));
+  [6,13,22,29,31].forEach(p=>add(2,p,.26));
+  for(let p=0;p<32;p+=2) if(p!==26) add(3,p,p%4==0?.7:.5);
+  add(4,26,.6);
+  return sortP(e);
+}
+
+function defaults(){
+  return {
+    v:1, seed:4821, salts:{dna:0,org:0,mic:0,gen:0}, bpm:170, chaos:.5, ident:'jungle',
+    dna:{link:true, displace:.12, dispRange:2, split:.08, splitMax:3, splitDiv:2, repeat:.1, fragLen:2, reverse:.05, ghost:.3, thin:0},
+    org:[
+      {on:true, len:16,hits:5,rot:0,lane:3,div:1,vel:.55,prob:.9,depth:0,span:1,fprob:.5},
+      {on:false,len:13,hits:4,rot:0,lane:5,div:1,vel:.6,prob:.85,depth:0,span:1,fprob:.5},
+      {on:false,len:11,hits:3,rot:2,lane:0,div:1,vel:.7,prob:.8,depth:0,span:1,fprob:.5},
+      {on:false,len:7, hits:3,rot:0,lane:2,div:.5,vel:.4,prob:.8,depth:1,span:1,fprob:.4}],
+    orgLink:true, orgGain:1, orgPhase:'free', collide:.35,
+    mic:{link:true, swing:.15, swingRes:1, push:[0,4,8,-3,0,6], rand:4, extreme:1, hum:.15, burst:.02, burstN:4, burstMs:22, ratchet:.05, ratchetMax:4, ratchetLen:1, dghost:.08, dghostMs:45, variation:.15},
+    gen:{rate:.4, inhK:.85, inhS:.8, inhG:.4, inhV:.6, inhD:.6, auto:0},
+    kit:LANES.map((l,i)=>({lvl:[1,.9,.55,.6,.55,.6][i],tune:0,dec:1,mute:false,solo:false,src:'auto'})),
+    master:{vol:.8, drive:.15, cutoff:18000},
+    exp:{bars:8, perLane:false, mid:true, wav:true, json:true, notes:[36,38,40,42,46,37]}
+  };
+}
+
+const IDENTS={
+  jungle:{bpm:170,chaos:.38,
+    dna:{displace:.12,dispRange:2,split:.08,splitMax:3,splitDiv:2,repeat:.12,fragLen:2,reverse:.05,ghost:.38,thin:0},
+    org:[{on:true,len:16,hits:5,rot:0,lane:3,div:1,vel:.5,prob:.9,depth:0},{on:false},{on:false},{on:false}],
+    mic:{swing:.22,swingRes:1,rand:4,extreme:1,hum:.18,burst:.02,burstN:3,burstMs:28,ratchet:.05,ratchetMax:3,dghost:.12,dghostMs:40,variation:.15},collide:.25},
+  idm:{bpm:128,chaos:.6,
+    dna:{displace:.25,dispRange:1,split:.2,splitMax:3,splitDiv:3,repeat:.15,fragLen:2,reverse:.12,ghost:.15,thin:.1},
+    org:[{on:true,len:16,hits:5,rot:0,lane:0,div:1,vel:.7,prob:.85,depth:0},{on:true,len:13,hits:4,rot:1,lane:5,div:1,vel:.6,prob:.85,depth:0},
+         {on:true,len:11,hits:3,rot:2,lane:3,div:.5,vel:.5,prob:.8,depth:0},{on:true,len:7,hits:3,rot:0,lane:2,div:1,vel:.45,prob:.75,depth:1,span:1,fprob:.4}],
+    mic:{swing:.05,swingRes:1,rand:12,extreme:1.5,hum:.1,burst:.1,burstN:5,burstMs:14,ratchet:.15,ratchetMax:5,dghost:.15,dghostMs:70,variation:.3},collide:.5},
+  breakcore:{bpm:190,chaos:.85,
+    dna:{displace:.35,dispRange:2,split:.4,splitMax:6,splitDiv:4,repeat:.4,fragLen:1,reverse:.25,ghost:.2,thin:.1},
+    org:[{on:true,len:16,hits:7,rot:0,lane:0,div:.5,vel:.75,prob:.8,depth:1,span:1,fprob:.5},{on:true,len:13,hits:6,rot:3,lane:1,div:1,vel:.7,prob:.7,depth:1,span:2,fprob:.4},
+         {on:true,len:11,hits:5,rot:0,lane:3,div:.5,vel:.55,prob:.85,depth:2,span:1,fprob:.35},{on:true,len:7,hits:4,rot:1,lane:5,div:.6667,vel:.6,prob:.7,depth:0}],
+    mic:{swing:0,swingRes:1,rand:20,extreme:3,hum:.05,burst:.3,burstN:8,burstMs:11,ratchet:.35,ratchetMax:8,dghost:.2,dghostMs:30,variation:.6},collide:.6}
+};
+
+/* ---------- 1. Breakbeat DNA transform (hash-keyed: raising a probability only ADDS changes) ---------- */
+function transform(genome,L,d,m,seed){
+  const P=x=>clamp(x*m,0,1); let out=[];
+  genome.forEach((e,i)=>{
+    const r=s=>h01(seed,i,s,17);
+    if(d.thin>0 && e.l>1 && r(1)<P(d.thin)) return;
+    const n={...e};
+    if(r(2)<P(d.displace)){
+      const dir=r(3)<.5?-1:1; const amt=r(4)<.35?.5:1+Math.floor(r(5)*d.dispRange);
+      n.p=((n.p+dir*amt)%L+L)%L; n.mv=1;
+    }
+    if(r(6)<P(d.reverse)) n.rv=!n.rv;
+    if(r(7)<P(d.split)){
+      const k=2+Math.floor(r(8)*(d.splitMax-1)); const sp=1/d.splitDiv;
+      for(let j=0;j<k;j++) out.push({...n,p:(n.p+j*sp)%L,v:n.v*Math.pow(.78,j),sp:1});
+    } else out.push(n);
+  });
+  if(d.ghost>0){
+    const occ=new Set(out.filter(e=>e.l<=2).map(e=>Math.round(e.p)));
+    for(let s=0;s<L;s++){
+      if(occ.has(s)) continue;
+      if(h01(seed,5000+s,1,17)<P(d.ghost)*.5) out.push({l:2,p:s+(h01(seed,5000+s,2,17)<.25?.5:0),v:.14+h01(seed,5000+s,3,17)*.2,sl:-1,rv:false,gh:1});
+    }
+  }
+  if(d.repeat>0){
+    const F=d.fragLen; sortP(out);
+    for(let s=F;s+F<=L+1e-9;s+=F){
+      if(h01(seed,9000+s*4,1,17)<P(d.repeat)){
+        const src=(h01(seed,9000+s*4,2,17)<.3 && s>=2*F)?s-2*F:s-F;
+        const copy=out.filter(e=>e.p>=src&&e.p<src+F).map(e=>({...e,p:e.p-src+s,rp:1}));
+        out=out.filter(e=>!(e.p>=s&&e.p<s+F)).concat(copy);
+      }
+    }
+  }
+  return sortP(out.filter(e=>e.p>=0&&e.p<L));
+}
+function applyLocks(pat,locks){
+  const out=pat.filter(e=>!locks.some(k=>k.l===e.l&&Math.abs(k.p-e.p)<.26));
+  return sortP(out.concat(locks.map(k=>({...k,lk:1}))));
+}
+
+/* ---------- 2. Polymetric fractal organisms (absolute time → truly polymetric) ---------- */
+function orgEvents(a,b,S,L,m,seed){
+  const res=[]; const gain=S.orgGain*(S.orgLink?Math.min(1,m):1); if(gain<=.001) return res;
+  const fm=S.orgLink?m:1;
+  S.org.forEach((o,oi)=>{
+    if(!o.on||o.hits<=0) return;
+    const pat=euclid(o.len,o.hits,o.rot); const div=o.div;
+    const frac=(pos,span,depth,v,key)=>{
+      if(depth<=0) return;
+      if(h01(seed,key,depth,31)>=clamp(o.fprob*fm,0,1)) return;
+      const sub=span/o.len;
+      for(let j=1;j<o.len;j++) if(pat[j]){
+        const p2=pos+j*sub, k2=(key*31+j)|0;
+        res.push({l:o.lane,abs:p2,v:v*.62,rv:false,sl:-1,key:k2,org:oi,fr:1});
+        frac(p2,sub,depth-1,v*.62,k2);
+      }
+    };
+    const emit=(base,lo,hi)=>{
+      for(let k=Math.max(0,Math.ceil((lo-base)/div-1e-9));;k++){
+        const pos=base+k*div; if(pos>=hi-1e-9) break;
+        const idx=k%o.len; if(!pat[idx]) continue;
+        const key=(oi+1)*1000003+k;
+        const n=Math.floor(pos/L);
+        const lk=h01(seed,key,99,n)<clamp(S.mic.variation*(S.mic.link?m:1),0,1)?n+1:0;
+        if(h01(seed+lk*7919,key,7,0)>=o.prob) continue;
+        const v=o.vel*gain*(idx===0?1:.85);
+        res.push({l:o.lane,abs:pos,v,rv:false,sl:-1,key,org:oi});
+        frac(pos,div*o.span,o.depth,v,key);
+      }
+    };
+    if(S.orgPhase==='reset'){ for(let n=Math.floor(a/L);n*L<b;n++) emit(n*L,Math.max(a,n*L),Math.min(b,(n+1)*L)); }
+    else emit(0,a,b);
+  });
+  if(S.collide>0){
+    const cnt=new Map(); res.forEach(e=>{const q=Math.round(e.abs*24);cnt.set(q,(cnt.get(q)||0)+1);});
+    res.forEach(e=>{ if(cnt.get(Math.round(e.abs*24))>1){ e.v*=1+S.collide; e.col=1; } });
+  }
+  return res;
+}
+
+/* ---------- 3. Microtiming destruction (all in ms) ---------- */
+function microExpand(ev,S,L,m,seed,stepDur,out){
+  const M=S.mic; const lm=M.link?m:1; const Pp=x=>clamp(x*lm,0,1);
+  const n=Math.floor(ev.abs/L);
+  const lk=h01(seed,ev.key,99,n)<Pp(M.variation)?n+1:0;
+  const r=s=>h01(seed+lk*7919,ev.key,s,3);
+  let t=ev.abs*stepDur, v=ev.v;
+  const p=ev.abs-n*L, u=M.swingRes, q=p/u, rq=Math.round(q);
+  if(Math.abs(q-rq)<.06 && (rq&1)) t+=M.swing*u*stepDur*.66;
+  t+=M.push[ev.l]/1000;
+  t+=(r(1)*2-1)*M.rand*lm*M.extreme/1000;
+  t+=(r(2)*2-1)*M.hum*.010; v*=1-r(3)*M.hum*.4;
+  const base={l:ev.l,rv:ev.rv,sl:ev.sl};
+  if(r(4)<Pp(M.burst)){ for(let i=0;i<M.burstN;i++) out.push({...base,t:t+i*M.burstMs/1000,v:v*Math.pow(.84,i),fx:'b'}); }
+  else if(r(5)<Pp(M.ratchet)){ const N=2+Math.floor(r(6)*(M.ratchetMax-1)); const sp=stepDur*M.ratchetLen/N; for(let i=0;i<N;i++) out.push({...base,t:t+i*sp,v:v*Math.pow(.8,i),fx:'r'}); }
+  else out.push({...base,t,v});
+  if(ev.l<=1 && r(7)<Pp(M.dghost)) out.push({l:2,rv:false,sl:-1,t:t+M.dghostMs/1000,v:.2*v+.05,fx:'g'});
+}
+
+/* collect every hit whose nominal position is in [a,b) absolute steps; t in seconds from step 0 */
+function collect(a,b,C){
+  const {S,L,pattern,source,m,seeds,stepDur,orig}=C; const pat=orig?source:pattern; const evs=[];
+  for(let n=Math.floor(a/L);n*L<b;n++) for(const e of pat){ const abs=n*L+e.p; if(abs>=a&&abs<b) evs.push({l:e.l,abs,v:e.v,rv:!!e.rv,sl:e.sl==null?-1:e.sl,key:e.l*65536+Math.round(e.p*64)}); }
+  const out=[];
+  if(orig){ evs.forEach(e=>out.push({l:e.l,t:e.abs*stepDur,v:e.v,rv:e.rv,sl:e.sl})); return out; }
+  evs.push(...orgEvents(a,b,S,L,m,seeds.org));
+  evs.forEach(e=>microExpand(e,S,L,m,seeds.mic,stepDur,out));
+  return out;
+}
+
+/* ---------- 4. Rhythmic genetics ---------- */
+function mutate(parent,rng,g,L){
+  const out=[];
+  for(const e of parent){
+    const inh=e.l===0?g.inhK:e.l===1?g.inhS:e.l===2?g.inhG:g.inhD;
+    const pm=(1-inh)*g.rate;
+    if(rng()<pm*.35) continue;
+    const n={...e}; delete n.mv; delete n.sp; delete n.rp; delete n.gh; delete n.lk;
+    if(rng()<pm){ const opts=[-2,-1,-.5,.5,1,2]; n.p=((n.p+opts[Math.floor(rng()*opts.length)])%L+L)%L; }
+    n.v=clamp(e.v+(rng()*2-1)*(1-g.inhV)*g.rate*.6,.05,1);
+    out.push(n);
+  }
+  const addN=Math.round(rng()*(1-g.inhD)*g.rate*parent.length*.4);
+  const w=[.18,.16,.26,.24,.06,.1];
+  for(let i=0;i<addN;i++){
+    let x=rng(),l=0; while(l<NL-1 && x>w[l]){x-=w[l];l++;}
+    const like=parent.filter(e=>e.l===l&&e.sl>=0);
+    out.push({l,p:Math.floor(rng()*L*2)/2,v:l===2?.2+rng()*.15:.4+rng()*.5,sl:like.length?like[Math.floor(rng()*like.length)].sl:-1,rv:false});
+  }
+  return sortP(out);
+}
+
+/* ---------- Export encoders ---------- */
+function vlq(n){ n=Math.max(0,Math.round(n)); const b=[n&0x7f]; while(n>>=7) b.unshift((n&0x7f)|0x80); return b; }
+function buildMidi(hits,bpm,notes,perLane,bars){
+  const ppq=480, spt=60/bpm/ppq, endTk=bars*4*ppq;
+  const str=s=>[...s].map(c=>c.charCodeAt(0));
+  const u32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];
+  const chunk=(id,d)=>[...str(id),...u32(d.length),...d];
+  const mkTrack=(list,name)=>{
+    const byNote=new Map();
+    list.forEach(h=>{const nt=notes[h.l];const tk=clamp(Math.round(h.t/spt),0,endTk-1);(byNote.get(nt)||byNote.set(nt,[]).get(nt)).push([tk,clamp(Math.round(h.v*127),1,127)]);});
+    const evs=[];
+    byNote.forEach((arr,nt)=>{ arr.sort((x,y)=>x[0]-y[0]); arr.forEach((a,i)=>{ const nx=i+1<arr.length?arr[i+1][0]:endTk; const len=Math.max(1,Math.min(30,nx-a[0])); if(i+1<arr.length&&nx===a[0]) return; evs.push([a[0],1,nt,a[1]]); evs.push([a[0]+len,0,nt,0]); }); });
+    evs.sort((x,y)=>x[0]-y[0]||x[1]-y[1]);
+    const d=[0,0xFF,0x03,name.length,...str(name)]; let last=0;
+    evs.forEach(e=>{ d.push(...vlq(e[0]-last)); last=e[0]; d.push(e[1]?0x99:0x89,e[2],e[1]?e[3]:0x40); });
+    d.push(...vlq(Math.max(0,endTk-last)),0xFF,0x2F,0); return chunk('MTrk',d);
+  };
+  const us=Math.round(60e6/bpm);
+  const tempo=chunk('MTrk',[0,0xFF,0x03,4,...str('KERF'),0,0xFF,0x51,3,(us>>16)&255,(us>>8)&255,us&255,0,0xFF,0x58,4,4,2,24,8,...vlq(endTk),0xFF,0x2F,0]);
+  const tracks=[tempo];
+  if(perLane) LANES.forEach((ln,i)=>{const l=hits.filter(h=>h.l===i); if(l.length) tracks.push(mkTrack(l,ln.name));});
+  else tracks.push(mkTrack(hits,'KERF drums'));
+  const hdr=chunk('MThd',[0,1,0,tracks.length,(ppq>>8)&255,ppq&255]);
+  return new Uint8Array([].concat(hdr,...tracks));
+}
+function encodeWav(chs,sr){
+  const n=chs[0].length, nc=chs.length, buf=new ArrayBuffer(44+n*nc*2), v=new DataView(buf);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  w(0,'RIFF');v.setUint32(4,36+n*nc*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,nc,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*nc*2,true);v.setUint16(32,nc*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*nc*2,true);
+  let o=44; for(let i=0;i<n;i++) for(let c=0;c<nc;c++){ const s=clamp(chs[c][i],-1,1); v.setInt16(o,s<0?s*0x8000:s*0x7fff,true); o+=2; }
+  return new Uint8Array(buf);
+}
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRCT[(c^u8[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
+function makeZip(files){
+  const enc=new TextEncoder(), parts=[], cen=[]; let off=0;
+  files.forEach(f=>{
+    const nm=enc.encode(f.name), crc=crc32(f.data), sz=f.data.length;
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(10,0,true);lh.setUint16(12,33,true);
+    lh.setUint32(14,crc,true);lh.setUint32(18,sz,true);lh.setUint32(22,sz,true);lh.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(lh.buffer),nm,f.data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(14,33,true);
+    ch.setUint32(16,crc,true);ch.setUint32(20,sz,true);ch.setUint32(24,sz,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    cen.push(new Uint8Array(ch.buffer),nm);
+    off+=30+nm.length+sz;
+  });
+  const cs=cen.reduce((s,x)=>s+x.length,0);
+  const e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  const all=[...parts,...cen,new Uint8Array(e.buffer)]; const tot=all.reduce((s,x)=>s+x.length,0);
+  const u=new Uint8Array(tot); let o=0; all.forEach(x=>{u.set(x,o);o+=x.length;}); return u;
+}
+
+/* ---------- Transient detection for imported breaks ---------- */
+function detectOnsets(chs,sr,sens,minGapMs){
+  const a=chs[0], b=chs[1]||chs[0], N=a.length, hop=256, win=512, nF=Math.max(0,Math.floor((N-win)/hop));
+  const e=new Float32Array(nF);
+  for(let f=0;f<nF;f++){ let s=0; for(let i=f*hop;i<f*hop+win;i++){ const x=(a[i]+b[i])*.5, xp=i?(a[i-1]+b[i-1])*.5:0, d=x-xp; s+=x*x*.3+d*d*4; } e[f]=Math.log(1e-7+s); }
+  const odf=new Float32Array(nF); let mx=1e-9;
+  for(let f=2;f<nF;f++){ odf[f]=Math.max(0,e[f]-Math.min(e[f-1],e[f-2])); if(odf[f]>mx) mx=odf[f]; }
+  for(let f=0;f<nF;f++) odf[f]/=mx;
+  const on=[], gap=minGapMs/1000*sr/hop; let lastF=-1e9;
+  for(let f=2;f<nF-2;f++){
+    let mean=0,c=0; for(let j=Math.max(0,f-10);j<Math.min(nF,f+10);j++){mean+=odf[j];c++;} mean/=c;
+    const thr=mean*1.4+(1-sens)*.45+.04;
+    if(odf[f]>thr && odf[f]>=odf[f-1]&&odf[f]>=odf[f+1]&&odf[f]>=odf[f-2]&&odf[f]>=odf[f+2] && f-lastF>=gap){ on.push(f); lastF=f; }
+  }
+  const times=on.map(f=>{
+    const c=f*hop+win/2, lo=Math.max(0,c-Math.round(.014*sr)), hi=Math.min(N-1,c+Math.round(.008*sr));
+    let pk=0; for(let i=lo;i<hi;i++) pk=Math.max(pk,Math.abs(a[i]));
+    let s=lo; for(let i=lo;i<hi;i++){ if(Math.abs(a[i])>pk*.3){ s=i; break; } }
+    return Math.max(0,s-Math.round(.001*sr))/sr;
+  });
+  if(!times.length||times[0]>.03) times.unshift(0);
+  return times;
+}
+function classifySlice(chs,sr,t0,t1){
+  const a=chs[0], i0=Math.floor(t0*sr), i1=Math.min(a.length,i0+Math.floor(Math.min(.06,t1-t0)*sr));
+  const al=1-Math.exp(-2*Math.PI*150/sr); let lp=0,El=0,Et=0,z=0,pk=0;
+  for(let i=i0;i<i1;i++){ const x=a[i]; lp+=al*(x-lp); El+=lp*lp; Et+=x*x; if(i>i0&&(x>=0)!==(a[i-1]>=0)) z++; pk=Math.max(pk,Math.abs(x)); }
+  const n=Math.max(1,i1-i0), lr=El/(Et+1e-12), zcr=z/n;
+  return {l:lr>.4?0:zcr>.18?3:1, pk};
+}
+if(typeof module!=='undefined') module.exports={LANES,hash32,h01,mulberry,euclid,builtinBreak,defaults,IDENTS,transform,applyLocks,orgEvents,microExpand,collect,mutate,buildMidi,encodeWav,makeZip,crc32,detectOnsets,classifySlice,clamp,sortP};
+</script>
+
+<!-- ======================= AUDIO + UI ======================= -->
+<script>
+let S=defaults(), SRC=builtinBreak(), PARENT=SRC.map(e=>({...e})), CHILDREN=[], CHILD=null, GEN=0, VAULT=[], LOCKS=[], PATTERN=[];
+let BREAK=null; // {buf,rev,slices:[{s,e,l,v}],bars,name,sens,gap}
+let L=32, ORIG=false, SHOWREF=true, MODE='select', SEL=null, TAB='break', SEEDHIST=[];
+let ac=null, chain=null, worker=null, playing=false, startTime=0, nextStep=0, lastLoop=-1, downloadsNS=null;
+
+const $=s=>document.querySelector(s);
+const el=(t,a={},...kids)=>{const e=document.createElement(t);for(const k in a){if(k==='class')e.className=a[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),a[k]);else if(k==='html')e.innerHTML=a[k];else e.setAttribute(k,a[k]);}kids.flat().forEach(c=>e.append(c instanceof Node?c:document.createTextNode(c)));return e;};
+const SALTIDX={dna:1,org:2,mic:3,gen:4};
+const seedFor=k=>hash32(S.seed,SALTIDX[k],S.salts[k],0);
+const macroM=()=>S.chaos*2;
+const stepDur=()=>60/S.bpm/4;
+const genomeNow=()=>CHILD!=null&&CHILDREN[CHILD]?CHILDREN[CHILD]:PARENT;
+
+function recompute(){
+  PATTERN=applyLocks(transform(genomeNow(),L,S.dna,S.dna.link?macroM():1,seedFor('dna')),LOCKS);
+  if(SEL!=null&&SEL>=PATTERN.length) SEL=null;
+  dirty=true; save();
+}
+function ctxC(orig){ return {S,L,pattern:PATTERN,source:SRC,m:macroM(),seeds:{org:seedFor('org'),mic:seedFor('mic')},stepDur:stepDur(),orig}; }
+
+/* ================= AUDIO ================= */
+function silentWavURL(){ const n=8000; const d=encodeWav([new Float32Array(n)],8000); return URL.createObjectURL(new Blob([d],{type:'audio/wav'})); }
+let silentEl=null;
+async function ensureAudio(){
+  try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+  if(!silentEl){ silentEl=new Audio(silentWavURL()); silentEl.loop=true; silentEl.setAttribute('playsinline',''); silentEl.volume=0.01; }
+  try{ await silentEl.play(); }catch(e){}
+  if(!ac){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    ac=new AC({latencyHint:'interactive'});
+    chain=buildChain(ac);
+    ac.onstatechange=()=>{ if(ac.state!=='running'&&playing) $('#unlock').classList.remove('hidden'); };
+  }
+  if(ac.state!=='running'){ try{ await ac.resume(); }catch(e){} }
+  const b=ac.createBuffer(1,1,22050), s=ac.createBufferSource(); s.buffer=b; s.connect(ac.destination); s.start(0);
+  if(ac.state==='running') $('#unlock').classList.add('hidden');
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&ac&&ac.state!=='running') $('#unlock').classList.remove('hidden'); });
+
+function driveCurve(d){ const k=d*60, n=1024, c=new Float32Array(n); for(let i=0;i<n;i++){const x=i/(n-1)*2-1; c[i]=(1+k)*x/(1+k*Math.abs(x));} return c; }
+function buildChain(c){
+  const input=c.createGain(); input.gain.value=.7;
+  const sh=c.createWaveShaper(); sh.curve=driveCurve(S.master.drive); sh.oversample='2x';
+  const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=S.master.cutoff; lp.Q.value=.5;
+  const comp=c.createDynamicsCompressor(); comp.threshold.value=-8; comp.ratio.value=12; comp.attack.value=.002; comp.release.value=.12; comp.knee.value=4;
+  const out=c.createGain(); out.gain.value=S.master.vol;
+  input.connect(sh); sh.connect(lp); lp.connect(comp); comp.connect(out); out.connect(c.destination);
+  return {input,sh,lp,out};
+}
+function updateMaster(){ if(!chain) return; chain.out.gain.setTargetAtTime(S.master.vol,ac.currentTime,.02); chain.lp.frequency.setTargetAtTime(S.master.cutoff,ac.currentTime,.02); chain.sh.curve=driveCurve(S.master.drive); }
+function noiseBuf(c){ if(c._nz) return c._nz; const b=c.createBuffer(1,c.sampleRate,c.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; c._nz=b; return b; }
+
+function env(g,t,amp,d,rv){
+  amp=Math.max(amp,.0002);
+  if(!rv){ g.setValueAtTime(amp,t); g.exponentialRampToValueAtTime(.0001,t+d); }
+  else { g.setValueAtTime(.0001,t); g.exponentialRampToValueAtTime(amp,t+d); g.setValueAtTime(0,t+d+.001); }
+}
+function noise(c,t,d,type,freq,q){ const s=c.createBufferSource(); s.buffer=noiseBuf(c); const f=c.createBiquadFilter(); f.type=type; f.frequency.value=freq; f.Q.value=q||.7; s.connect(f); s.start(t,Math.random()*.5); s.stop(t+d+.05); return f; }
+function tone(c,t,d,type,f0,f1,dSweep,rv){ const o=c.createOscillator(); o.type=type; if(rv){ o.frequency.setValueAtTime(f1,t); o.frequency.exponentialRampToValueAtTime(f0,t+d); } else { o.frequency.setValueAtTime(f0,t); if(f1!==f0) o.frequency.exponentialRampToValueAtTime(f1,t+dSweep); } o.start(t); o.stop(t+d+.05); return o; }
+function playSynth(c,dest,l,t,amp,rv,k){
+  const r=Math.pow(2,k.tune/12), D=k.dec;
+  const v=(node,a,d)=>{ const g=c.createGain(); env(g.gain,t,amp*a,d,rv); node.connect(g); g.connect(dest); };
+  switch(l){
+    case 0: v(tone(c,t,.42*D,'sine',165*r,46*r,.07,rv),1.1,.42*D); v(noise(c,t,.006,'highpass',1800),.35,.006); break;
+    case 1: v(tone(c,t,.12*D,'triangle',190*r,175*r,.05,rv),.55,.12*D); v(noise(c,t,.2*D,'bandpass',1900*r,.8),.9,.2*D); break;
+    case 2: v(tone(c,t,.05*D,'triangle',230*r,210*r,.03,rv),.35,.05*D); v(noise(c,t,.08*D,'bandpass',2600*r,1),.6,.08*D); break;
+    case 3: v(noise(c,t,.045*D,'highpass',7800*r,1),.55,.045*D); break;
+    case 4: v(noise(c,t,.34*D,'highpass',6400*r,.8),.42,.34*D); break;
+    case 5: v(tone(c,t,.035*D,'square',820*r,800*r,.02,rv),.22,.035*D); v(noise(c,t,.03*D,'bandpass',3200*r,4),.5,.03*D); break;
+  }
+}
+const SLICE_FALLBACK=[[0],[1],[2,1],[3,4],[4,3],[5,1,3]];
+function sliceFor(h){
+  if(!BREAK||!BREAK.slices.length) return -1;
+  if(h.sl>=0&&h.sl<BREAK.slices.length) return h.sl;
+  for(const cls of SLICE_FALLBACK[h.l]){ const i=BREAK.slices.findIndex(s=>s.l===cls); if(i>=0) return i; }
+  return -1;
+}
+function playSlice(c,dest,si,t,amp,rv,k){
+  const s=BREAK.slices[si], buf=rv?BREAK.rev:BREAK.buf, D=buf.duration;
+  const len=Math.min(Math.max(.01,(s.e-s.s)*k.dec),D-s.s,2), rate=Math.pow(2,k.tune/12);
+  const off=rv?Math.max(0,D-(s.s+len)):s.s;
+  const src=c.createBufferSource(); src.buffer=buf; src.playbackRate.value=rate;
+  const g=c.createGain(), dur=len/rate;
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(amp,t+.002); g.gain.setValueAtTime(amp,t+Math.max(.003,dur-.008)); g.gain.linearRampToValueAtTime(0,t+dur);
+  src.connect(g); g.connect(dest); src.start(t,off,len+.01);
+}
+function playHit(c,dest,h,t){
+  const k=S.kit[h.l]; if(k.mute) return; if(S.kit.some(x=>x.solo)&&!k.solo) return;
+  const amp=Math.pow(clamp(h.v,0,1.6),1.3)*k.lvl; if(amp<.002) return;
+  let mode=k.src; if(mode==='auto') mode=BREAK?'slice':'synth';
+  let did=false;
+  if(mode!=='synth'){ const si=sliceFor(h); if(si>=0){ playSlice(c,dest,si,t,amp,h.rv,k); did=true; } }
+  if(mode==='synth'||mode==='both'||!did) playSynth(c,dest,h.l,t,amp,h.rv,k);
+}
+
+/* ================= TRANSPORT ================= */
+function mkWorker(){ const src="let id=null;onmessage=e=>{if(e.data==='start'){clearInterval(id);id=setInterval(()=>postMessage(0),20);}else{clearInterval(id);}}"; const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'}))); w.onmessage=tick; return w; }
+async function togglePlay(){
+  await ensureAudio();
+  if(playing){ playing=false; worker&&worker.postMessage('stop'); $('#play').textContent='▶ PLAY'; $('#play').classList.remove('playing'); return; }
+  playing=true; nextStep=0; lastLoop=-1; startTime=ac.currentTime+.08;
+  if(!worker){ try{ worker=mkWorker(); }catch(e){ worker={postMessage:m=>{ clearInterval(window._ti); if(m==='start') window._ti=setInterval(tick,20); }}; } }
+  worker.postMessage('start');
+  $('#play').textContent='■ STOP'; $('#play').classList.add('playing');
+}
+function tick(){
+  if(!playing||!ac) return;
+  const horizon=ac.currentTime+.13, sd=stepDur();
+  let guard=0;
+  while(startTime+nextStep*sd<horizon && guard++<64){
+    const loop=Math.floor(nextStep/L);
+    if(loop!==lastLoop){ lastLoop=loop; onLoop(loop); }
+    const hits=collect(nextStep,nextStep+1,ctxC(ORIG));
+    for(const h of hits){ const t=Math.max(ac.currentTime+.005,startTime+h.t); playHit(ac,chain.input,h,t); }
+    nextStep++;
+  }
+}
+function onLoop(n){
+  const a=S.gen.auto; if(a>0&&n>0&&n%a===0){ if(!CHILDREN.length) spawn(); breed(Math.floor(h01(seedFor('gen'),GEN,n,5)*CHILDREN.length),true); }
+}
+function setBpm(b){
+  b=clamp(Math.round(b),40,300);
+  if(playing&&ac){ const now=ac.currentTime, pos=(now-startTime)/stepDur(); S.bpm=b; startTime=now-pos*stepDur(); }
+  else S.bpm=b;
+  $('#bpm').value=b; save();
+}
+
+/* ================= GRID ================= */
+const grid=$('#grid'), g2=grid.getContext('2d'); let GW=0,GH=0,dirty=true;
+function sizeCanvas(cv){ const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1; cv.width=Math.max(1,Math.round(r.width*d)); cv.height=Math.max(1,Math.round(r.height*d)); return [r.width,r.height,d]; }
+function resizeGrid(){ const [w,h,d]=sizeCanvas(grid); GW=w; GH=h; g2.setTransform(d,0,0,d,0,0); dirty=true; }
+new ResizeObserver(resizeGrid).observe(grid);
+const RULER=16, ORGH=15;
+const laneH=()=> (GH-RULER-4*ORGH-6)/NL;
+function drawGrid(){
+  const c=g2, W=GW, LH=laneH(), sw=W/L;
+  c.clearRect(0,0,W,GH);
+  for(let s=0;s<L;s++){ c.fillStyle=s%16===0?'#2a2a33':s%4===0?'#1d1d24':'#141419'; c.fillRect(s*sw,RULER,1,GH-RULER); if(s%4===0){ c.fillStyle='#55535c'; c.font='10px IBM Plex Mono'; c.fillText(s%16===0?('bar '+(s/16+1)):String(s%16/4+1),s*sw+3,11);} }
+  for(let i=0;i<NL;i++){ const y=RULER+i*LH; c.fillStyle=i%2?'#101014':'#0e0e11'; c.globalAlpha=.6; c.fillRect(0,y,W,LH); c.globalAlpha=1; c.fillStyle=LANES[i].col; c.globalAlpha=.5; c.font='10px IBM Plex Mono'; c.fillText(LANES[i].id,3,y+LH-4); c.globalAlpha=1; }
+  if(SHOWREF){ c.strokeStyle='#5f5d68'; c.lineWidth=1; SRC.forEach(e=>{ const x=e.p*sw, y=RULER+e.l*LH; c.strokeRect(x+1.5,y+2.5,Math.max(3,sw*.7)-1,LH-5); }); }
+  const pat=ORIG?SRC:PATTERN;
+  pat.forEach((e,i)=>{
+    const x=e.p*sw, y=RULER+e.l*LH, w=Math.max(2.5,sw*(e.sp?.3:.7)), h=Math.max(4,(LH-6)*clamp(e.v,.15,1));
+    c.fillStyle=LANES[e.l].col; c.globalAlpha=.35+.65*clamp(e.v,0,1);
+    c.fillRect(x+1,y+LH-3-h,w,h); c.globalAlpha=1;
+    if(e.rv){ c.fillStyle='#000'; c.beginPath(); c.moveTo(x+1,y+LH-3); c.lineTo(x+1+w,y+LH-3); c.lineTo(x+1+w,y+LH-3-Math.min(h,8)); c.fill(); }
+    if(e.lk){ c.strokeStyle='#fff'; c.lineWidth=1.5; c.strokeRect(x+.5,y+1.5,w+1,LH-3); }
+    if(i===SEL&&!ORIG){ c.strokeStyle=getComputedStyle(document.body).getPropertyValue('--acc2'); c.lineWidth=2; c.strokeRect(x-1.5,y,w+5,LH); }
+  });
+  // organisms strip for the loop currently playing
+  const oy=RULER+NL*LH+6; const n=playing?Math.max(0,Math.floor(curPos()/L)):0;
+  if(!ORIG){ const oe=orgEvents(n*L,(n+1)*L,S,L,macroM(),seedFor('org'));
+    for(let o=0;o<4;o++){ c.fillStyle='#0c0c0f'; c.fillRect(0,oy+o*ORGH,W,ORGH-2); c.fillStyle='#55535c'; c.font='9px IBM Plex Mono'; c.fillText('ABCD'[o],3,oy+o*ORGH+10); }
+    oe.forEach(e=>{ const x=(e.abs-n*L)*sw; c.fillStyle=e.col?'#fff':LANES[e.l].col; c.globalAlpha=e.fr?.55:.9; c.fillRect(x,oy+e.org*ORGH+(e.fr?5:1),e.fr?2:Math.max(2,sw*.5),e.fr?6:ORGH-4); c.globalAlpha=1; });
+  }
+  if(playing){ const p=((curPos()%L)+L)%L; c.fillStyle='#fff'; c.fillRect(p*sw,RULER,2,GH-RULER); }
+  $('#gridInfo').textContent=`${L} steps · ${pat.length} hits · ${LOCKS.length} locked · gen ${GEN}${CHILD!=null?' · auditioning '+(CHILD+1):''}${ORIG?' · ORIGINAL':''}`;
+}
+function curPos(){ if(!ac) return 0; const lat=(ac.outputLatency||ac.baseLatency||0); return (ac.currentTime-lat-startTime)/stepDur(); }
+function frame(){ if(dirty||playing){ drawGrid(); dirty=false; } requestAnimationFrame(frame); }
+
+grid.addEventListener('pointerdown',ev=>{
+  const r=grid.getBoundingClientRect(), x=ev.clientX-r.left, y=ev.clientY-r.top, LH=laneH();
+  const lane=Math.floor((y-RULER)/LH); if(lane<0||lane>=NL||ORIG) return;
+  const p=x/GW*L;
+  if(MODE==='select'){
+    let best=-1,bd=.8; PATTERN.forEach((e,i)=>{ if(e.l!==lane) return; const d=Math.abs(e.p-p+.3); if(d<bd){bd=d;best=i;} });
+    SEL=best>=0?best:null; renderSel(); dirty=true;
+  } else if(MODE==='draw'){
+    const res=+$('#drawRes').value, q=Math.floor(p*res)/res; const ne={l:lane,p:clamp(q,0,L-1e-6),v:lane===2?.3:.85,sl:-1,rv:false};
+    if(BREAK){ const like=PARENT.filter(e=>e.l===lane&&e.sl>=0); if(like.length) ne.sl=like[0].sl; }
+    LOCKS=LOCKS.filter(k=>!(k.l===lane&&Math.abs(k.p-ne.p)<.26)); LOCKS.push(ne); recompute();
+  } else {
+    let best=-1,bd=.8; PATTERN.forEach((e,i)=>{ if(e.l!==lane) return; const d=Math.abs(e.p-p+.3); if(d<bd){bd=d;best=i;} });
+    if(best>=0){ const e=PATTERN[best]; LOCKS=LOCKS.filter(k=>!(k.l===e.l&&Math.abs(k.p-e.p)<.26));
+      const gi=PARENT.findIndex(g=>g.l===e.l&&Math.abs(g.p-e.p)<.26); if(gi>=0&&CHILD==null) PARENT.splice(gi,1); else if(CHILD!=null){ const c=CHILDREN[CHILD]; const ci=c.findIndex(g=>g.l===e.l&&Math.abs(g.p-e.p)<.26); if(ci>=0) c.splice(ci,1); }
+      SEL=null; recompute(); renderSel(); }
+  }
+});
+function stripFlags(e){ const n={l:e.l,p:e.p,v:e.v,sl:e.sl==null?-1:e.sl,rv:!!e.rv}; return n; }
+function lockSel(){ const e=PATTERN[SEL]; if(!e) return null; let k=LOCKS.find(k=>k.l===e.l&&Math.abs(k.p-e.p)<.001); if(!k){ k=stripFlags(e); LOCKS.push(k); } return k; }
+function renderSel(){
+  const box=$('#selinfo'); box.innerHTML='';
+  if(SEL==null||!PATTERN[SEL]){ box.append('Tap a hit to select it. Locked hits survive every re-roll, mutation and generation.'); return; }
+  const e=PATTERN[SEL];
+  const tags=[e.mv&&'displaced',e.sp&&'split',e.rp&&'repeat',e.gh&&'ghost',e.rv&&'reversed',e.sl>=0&&('slice '+e.sl)].filter(Boolean).join(' · ');
+  box.append(el('span',{style:'color:'+LANES[e.l].col},`${LANES[e.l].name} @ ${e.p.toFixed(2)} `),el('span',{},tags+' '));
+  box.append(el('button',{class:e.lk?'on':'',onclick:()=>{ if(e.lk){ LOCKS=LOCKS.filter(k=>!(k.l===e.l&&Math.abs(k.p-e.p)<.001)); } else lockSel(); recompute(); renderSel(); }},e.lk?'🔒 Locked':'🔓 Lock'));
+  box.append(el('button',{onclick:()=>{ const k=lockSel(); k.p=Math.max(0,k.p-.25); recompute(); SEL=PATTERN.indexOf(PATTERN.find(x=>x.lk&&x.l===k.l&&Math.abs(x.p-k.p)<.001)); renderSel(); }},'◀ nudge'));
+  box.append(el('button',{onclick:()=>{ const k=lockSel(); k.p=Math.min(L-.01,k.p+.25); recompute(); SEL=PATTERN.indexOf(PATTERN.find(x=>x.lk&&x.l===k.l&&Math.abs(x.p-k.p)<.001)); renderSel(); }},'nudge ▶'));
+  box.append(el('button',{onclick:()=>{ const k=lockSel(); k.rv=!k.rv; recompute(); renderSel(); }},'Reverse'));
+  const vr=el('input',{type:'range',min:0.05,max:1,step:.01}); vr.value=e.v; vr.oninput=()=>{ const k=lockSel(); k.v=+vr.value; recompute(); };
+  box.append(el('span',{},'vel'),vr);
+  box.append(el('button',{onclick:()=>{ const lane=e.l; PATTERN.filter(x=>x.l===lane).forEach(x=>{ if(!LOCKS.some(k=>k.l===x.l&&Math.abs(k.p-x.p)<.001)) LOCKS.push(stripFlags(x)); }); recompute(); renderSel(); }},'Lock lane'));
+}
+
+/* ================= CONTROLS ================= */
+function ctl(parent,label,obj,key,min,max,step,fmt,after){
+  const val=el('b'); const r=el('input',{type:'range',min,max,step});
+  const show=()=>{ val.textContent=fmt?fmt(obj[key]):obj[key]; };
+  r.value=obj[key]; show();
+  r.addEventListener('input',()=>{ obj[key]=+r.value; show(); (after||save)(); });
+  const d=el('div',{class:'ctl'},el('div',{class:'lab'},el('span',{},label),val),r); parent.append(d); return d;
+}
+const pct=v=>Math.round(v*100)+'%', ms=v=>(+v).toFixed(0)+' ms', x2=v=>'×'+(+v).toFixed(2);
+function seg(options,get,set){ const w=el('div',{class:'grp'}); options.forEach(([v,lab])=>{ const b=el('button',{class:get()===v?'on':'',onclick:()=>{ set(v); [...w.children].forEach(c=>c.classList.remove('on')); b.classList.add('on'); }},lab); w.append(b); }); return w; }
+function rerollBtn(k){ return el('button',{onclick:()=>{ S.salts[k]++; if(k==='dna') recompute(); else if(k==='gen'){ spawn(); renderPanel(); } else { dirty=true; save(); } renderPanel(); }},`🎲 re-roll ${k} only · ${S.salts[k]}`); }
+function linkBtn(obj,key){ const b=el('button',{class:obj[key]?'on':'',onclick:()=>{ obj[key]=!obj[key]; b.classList.toggle('on',obj[key]); b.textContent=obj[key]?'Macro-linked':'Macro off'; recompute(); }},obj[key]?'Macro-linked':'Macro off'); return b; }
+
+function renderPanel(){
+  const P=$('#panel'); P.innerHTML='';
+  ({break:panelBreak,org:panelOrg,time:panelTime,genes:panelGenes,kit:panelKit,export:panelExport})[TAB](P);
+}
+function panelBreak(P){
+  const s1=el('div',{class:'sect'});
+  s1.append(el('div',{class:'hd'},el('h3',{},'SOURCE'),el('span',{class:'chip'},BREAK?`${BREAK.name} · ${BREAK.slices.length} slices · ${BREAK.bars} bar(s)`:'Built-in 2-bar break (synth kit)')));
+  s1.append(el('p',{class:'hint'},'Import a drum loop (WAV, AIFF, MP3, M4A from Files). KERF finds the transients, sorts each slice into kick, snare or hat, and turns them into the event map below. The original groove stays drawn as hollow outlines for reference.'));
+  const fi=el('input',{type:'file',accept:'audio/*',class:'hidden'}); fi.onchange=()=>fi.files[0]&&importBreak(fi.files[0]);
+  const row=el('div',{class:'row'},el('button',{onclick:()=>fi.click()},'Import loop…'),fi);
+  if(BREAK){
+    row.append(el('label',{class:'small'},'bars'),(()=>{const s=el('select',{});[1,2,4,8].forEach(b=>s.append(el('option',{value:b},b)));s.value=BREAK.bars;s.onchange=()=>{BREAK.bars=+s.value;rebuildFromSlices();};return s;})());
+    row.append(el('button',{onclick:()=>setBpm(BREAK.bars*4*60/BREAK.buf.duration)},'Use loop tempo ('+(BREAK.bars*4*60/BREAK.buf.duration).toFixed(1)+')'));
+    row.append(el('button',{onclick:()=>{ BREAK=null; SRC=builtinBreak(); L=32; PARENT=SRC.map(e=>({...e})); LOCKS=[]; CHILDREN=[]; CHILD=null; GEN=0; recompute(); renderPanel(); }},'Back to built-in'));
+  }
+  s1.append(row);
+  if(BREAK){
+    const wv=el('canvas',{id:'wave'}); s1.append(wv);
+    const sens=el('div',{class:'ctls'}); s1.append(sens);
+    ctl(sens,'Transient sensitivity',BREAK,'sens',0,1,.01,pct,()=>{}).querySelector('input').addEventListener('change',()=>{ redetect(); });
+    ctl(sens,'Min gap between hits',BREAK,'gap',20,200,1,ms,()=>{}).querySelector('input').addEventListener('change',()=>{ redetect(); });
+    const si=el('div',{class:'row',id:'sliceRow'}); s1.append(si);
+    setTimeout(()=>drawWave(wv),0);
+    wv.addEventListener('pointerdown',ev=>{ const r=wv.getBoundingClientRect(); const t=(ev.clientX-r.left)/r.width*BREAK.buf.duration; let i=BREAK.slices.findIndex(s=>t>=s.s&&t<s.e); if(i<0) i=BREAK.slices.length-1; BREAK.selSlice=i; auditionSlice(i); drawWave(wv); renderSliceRow(); });
+  }
+  P.append(s1);
+  const s2=el('div',{class:'sect'});
+  s2.append(el('div',{class:'hd'},el('h3',{},'BREAKBEAT DNA'),linkBtn(S.dna,'link'),rerollBtn('dna')));
+  s2.append(el('p',{class:'hint'},'Each operation is decided per hit from the seed, so raising a control only adds changes: the hits already altered stay altered. The Groove/Chaos macro scales all of these (50% = as set).'));
+  const c=el('div',{class:'ctls'}); s2.append(c); const R=recompute;
+  ctl(c,'Displace hits',S.dna,'displace',0,1,.01,pct,R);
+  ctl(c,'Displace range (steps)',S.dna,'dispRange',1,4,1,null,R);
+  ctl(c,'Split into micro-events',S.dna,'split',0,1,.01,pct,R);
+  ctl(c,'Max micro-events',S.dna,'splitMax',2,8,1,null,R);
+  ctl(c,'Micro spacing',S.dna,'splitDiv',2,6,1,v=>'1/'+v+' step',R);
+  ctl(c,'Repeat fragments',S.dna,'repeat',0,1,.01,pct,R);
+  ctl(c,'Fragment length',S.dna,'fragLen',.5,4,.5,v=>v+' steps',R);
+  ctl(c,'Reverse slices',S.dna,'reverse',0,1,.01,pct,R);
+  ctl(c,'Ghost notes',S.dna,'ghost',0,1,.01,pct,R);
+  ctl(c,'Thin (drop non-backbone)',S.dna,'thin',0,1,.01,pct,R);
+  P.append(s2);
+}
+function renderSliceRow(){
+  const r=$('#sliceRow'); if(!r||!BREAK) return; r.innerHTML=''; const i=BREAK.selSlice; if(i==null) { r.append(el('span',{class:'small'},'Tap the waveform to hear a slice and change its lane.')); return; }
+  r.append(el('span',{class:'small'},`slice ${i}: `));
+  r.append(seg(LANES.map((l,j)=>[j,l.id]),()=>BREAK.slices[i].l,v=>{ BREAK.slices[i].l=v; rebuildFromSlices(); drawWave($('#wave')); }));
+  r.append(el('button',{onclick:()=>{ BREAK.slices.splice(i,1); fixSliceEnds(); BREAK.selSlice=null; rebuildFromSlices(); renderPanel(); }},'Delete slice'));
+}
+function drawWave(cv){
+  if(!cv||!BREAK) return; const [w,h,d]=sizeCanvas(cv); const c=cv.getContext('2d'); c.setTransform(d,0,0,d,0,0); c.clearRect(0,0,w,h);
+  const a=BREAK.buf.getChannelData(0), step=Math.max(1,Math.floor(a.length/w));
+  c.fillStyle='#55535c'; for(let x=0;x<w;x++){ let mx=0; for(let i=x*step;i<(x+1)*step&&i<a.length;i++) mx=Math.max(mx,Math.abs(a[i])); c.fillRect(x,h/2-mx*h/2,1,mx*h); }
+  BREAK.slices.forEach((s,i)=>{ const x=s.s/BREAK.buf.duration*w; c.fillStyle=LANES[s.l].col; c.globalAlpha=i===BREAK.selSlice?.25:0; c.fillRect(x,0,(s.e-s.s)/BREAK.buf.duration*w,h); c.globalAlpha=1; c.fillRect(x,0,2,h); c.font='10px IBM Plex Mono'; c.fillText(LANES[s.l].id,x+3,11); });
+}
+function auditionSlice(i){ if(!ac||!BREAK) return; playSlice(ac,chain.input,i,ac.currentTime+.01,.9,false,{dec:1,tune:0}); }
+async function importBreak(file){
+  await ensureAudio();
+  try{
+    const ab=await file.arrayBuffer(); const buf=await new Promise((res,rej)=>{ const p=ac.decodeAudioData(ab,res,rej); if(p&&p.then) p.then(res,rej); });
+    const rev=ac.createBuffer(buf.numberOfChannels,buf.length,buf.sampleRate);
+    for(let c=0;c<buf.numberOfChannels;c++){ const s=buf.getChannelData(c), d=rev.getChannelData(c); for(let i=0;i<s.length;i++) d[i]=s[s.length-1-i]; }
+    const guess=[1,2,4,8].map(b=>({b,bpm:b*4*60/buf.duration})).sort((x,y)=>Math.abs(x.bpm-160)-Math.abs(y.bpm-160))[0].b;
+    BREAK={buf,rev,slices:[],bars:guess,name:file.name.slice(0,28),sens:.6,gap:60,selSlice:null};
+    redetect(true);
+    setBpm(BREAK.bars*4*60/buf.duration);
+  }catch(e){ alertBox('Could not decode that file. Try a WAV or M4A.'); }
+}
+function redetect(fresh){
+  const chs=[]; for(let c=0;c<Math.min(2,BREAK.buf.numberOfChannels);c++) chs.push(BREAK.buf.getChannelData(c));
+  const times=detectOnsets(chs,BREAK.buf.sampleRate,BREAK.sens,BREAK.gap); let mxpk=1e-6;
+  BREAK.slices=times.map((t,i)=>{ const e=i+1<times.length?times[i+1]:BREAK.buf.duration; const c=classifySlice(chs,BREAK.buf.sampleRate,t,e); mxpk=Math.max(mxpk,c.pk); return {s:t,e,l:c.l,pk:c.pk}; });
+  BREAK.slices.forEach(s=>s.v=clamp(.35+.65*s.pk/mxpk,0,1)); BREAK.selSlice=null;
+  rebuildFromSlices(); renderPanel();
+}
+function fixSliceEnds(){ BREAK.slices.forEach((s,i)=>s.e=i+1<BREAK.slices.length?BREAK.slices[i+1].s:BREAK.buf.duration); }
+function rebuildFromSlices(){
+  L=BREAK.bars*16; const D=BREAK.buf.duration;
+  SRC=sortP(BREAK.slices.map((s,i)=>({l:s.l,p:s.s/D*L,v:s.v,sl:i,rv:false})));
+  PARENT=SRC.map(e=>({...e})); LOCKS=[]; CHILDREN=[]; CHILD=null; GEN=0; SEL=null; recompute(); renderSel();
+}
+
+function panelOrg(P){
+  const s=el('div',{class:'sect'});
+  s.append(el('div',{class:'hd'},el('h3',{},'POLYMETRIC FRACTAL ORGANISMS'),linkBtn(S,'orgLink'),rerollBtn('org')));
+  s.append(el('p',{class:'hint'},'Four Euclidean organisms run at their own lengths in absolute time, so 16 / 13 / 11 / 7 only line up again after thousands of steps. Fractal depth folds each organism\'s pattern back inside its own hits. Where organisms collide, the hit is accented (white in the strip). When macro-linked, organisms fade in from 0% to 50% chaos.'));
+  const top=el('div',{class:'ctls'}); s.append(top);
+  ctl(top,'Organism level',S,'orgGain',0,1.5,.01,pct);
+  ctl(top,'Collision accent',S,'collide',0,1.5,.01,pct);
+  top.append(el('div',{class:'ctl'},el('div',{class:'lab'},el('span',{},'Phase')),seg([['free','Free-running'],['reset','Reset each loop']],()=>S.orgPhase,v=>{S.orgPhase=v;save();dirty=true;})));
+  const g=el('div',{class:'orgs'}); s.append(g);
+  S.org.forEach((o,i)=>{
+    const card=el('div',{class:'org'}); const cv=el('canvas',{});
+    const draw=()=>{ const [w,h,d]=sizeCanvas(cv); const c=cv.getContext('2d'); c.setTransform(d,0,0,d,0,0); c.clearRect(0,0,w,h); const p=euclid(o.len,o.hits,o.rot), cw=w/o.len; p.forEach((x,j)=>{ c.fillStyle=x?LANES[o.lane].col:'#26262d'; c.fillRect(j*cw+1,4,cw-2,h-8); }); dirty=true; save(); };
+    const on=el('button',{class:o.on?'on':'',onclick:()=>{o.on=!o.on;on.classList.toggle('on',o.on);on.textContent=o.on?'ON':'OFF';dirty=true;save();}},o.on?'ON':'OFF');
+    const lane=el('select',{}); LANES.forEach((l,j)=>lane.append(el('option',{value:j},l.name))); lane.value=o.lane; lane.onchange=()=>{o.lane=+lane.value;draw();};
+    const div=el('select',{}); [[.25,'1/64'],[.5,'1/32'],[.6667,'1/16T'],[1,'1/16'],[1.3333,'1/8T'],[1.5,'3/32'],[2,'1/8'],[3,'3/16']].forEach(([v,t])=>div.append(el('option',{value:v},t))); div.value=o.div; div.onchange=()=>{o.div=+div.value;draw();};
+    card.append(el('div',{class:'top'},el('span',{class:'name'},'ABCD'[i]),on,lane,div),cv);
+    const c=el('div',{}); card.append(c);
+    ctl(c,'Length',o,'len',2,32,1,v=>v+' steps',()=>{ o.hits=Math.min(o.hits,o.len); o.rot=Math.min(o.rot,o.len-1); draw(); });
+    ctl(c,'Pulses',o,'hits',0,32,1,v=>Math.min(v,o.len)+'',()=>{ o.hits=Math.min(o.hits,o.len); draw(); });
+    ctl(c,'Rotate',o,'rot',0,31,1,null,draw);
+    ctl(c,'Velocity',o,'vel',0,1,.01,pct);
+    ctl(c,'Probability',o,'prob',0,1,.01,pct);
+    ctl(c,'Fractal depth',o,'depth',0,2,1,null,draw);
+    ctl(c,'Fractal span',o,'span',.5,4,.5,v=>v+'× step',draw);
+    ctl(c,'Fractal chance',o,'fprob',0,1,.01,pct);
+    g.append(card); setTimeout(draw,0);
+  });
+  P.append(s);
+}
+function panelTime(P){
+  const M=S.mic; const s=el('div',{class:'sect'});
+  s.append(el('div',{class:'hd'},el('h3',{},'MICROTIMING DESTRUCTION'),linkBtn(M,'link'),rerollBtn('mic')));
+  s.append(el('p',{class:'hint'},'All offsets are in milliseconds, not grid steps. Random deviation, bursts, ratchets, delayed ghosts and per-loop variation scale with the macro when linked.'));
+  const c=el('div',{class:'ctls'}); s.append(c);
+  ctl(c,'Swing',M,'swing',0,1,.01,pct);
+  c.append(el('div',{class:'ctl'},el('div',{class:'lab'},el('span',{},'Swing on')),seg([[1,'16ths'],[2,'8ths']],()=>M.swingRes,v=>{M.swingRes=v;save();})));
+  ctl(c,'Random deviation',M,'rand',0,60,1,ms);
+  ctl(c,'Extreme multiplier',M,'extreme',1,8,.1,x2);
+  ctl(c,'Humanize (time + velocity)',M,'hum',0,1,.01,pct);
+  ctl(c,'Burst chance',M,'burst',0,1,.01,pct);
+  ctl(c,'Burst hits',M,'burstN',2,16,1);
+  ctl(c,'Burst rate',M,'burstMs',6,80,1,ms);
+  ctl(c,'Ratchet chance',M,'ratchet',0,1,.01,pct);
+  ctl(c,'Ratchet max',M,'ratchetMax',2,12,1);
+  ctl(c,'Ratchet length',M,'ratchetLen',.25,2,.25,v=>v+' step');
+  ctl(c,'Delayed ghost chance',M,'dghost',0,1,.01,pct);
+  ctl(c,'Ghost delay',M,'dghostMs',5,200,1,ms);
+  ctl(c,'Per-loop variation',M,'variation',0,1,.01,pct);
+  P.append(s);
+  const s2=el('div',{class:'sect'}); s2.append(el('h3',{},'PUSH / PULL PER LANE'));
+  s2.append(el('p',{class:'hint'},'Negative is early (pushing), positive is late (laid back). A late snare against an early hat is the classic tension.'));
+  const c2=el('div',{class:'ctls'}); s2.append(c2);
+  LANES.forEach((l,i)=>ctl(c2,l.name,M.push,i,-60,60,1,v=>(v>0?'+':'')+v+' ms'));
+  P.append(s2);
+}
+function panelGenes(P){
+  const G=S.gen; const s=el('div',{class:'sect'});
+  s.append(el('div',{class:'hd'},el('h3',{},`RHYTHMIC GENETICS · GENERATION ${GEN}`),rerollBtn('gen')));
+  s.append(el('p',{class:'hint'},'Each child inherits from the current parent. High inheritance keeps that trait; low lets mutation move, drop or add it. Tap a child to audition it, Breed to make it the parent, Keep to store it in the vault. Locked hits are never mutated.'));
+  const c=el('div',{class:'ctls'}); s.append(c);
+  ctl(c,'Mutation rate',G,'rate',0,1,.01,pct);
+  ctl(c,'Inherit kick placement',G,'inhK',0,1,.01,pct);
+  ctl(c,'Inherit snare placement',G,'inhS',0,1,.01,pct);
+  ctl(c,'Inherit ghost structure',G,'inhG',0,1,.01,pct);
+  ctl(c,'Inherit velocity',G,'inhV',0,1,.01,pct);
+  ctl(c,'Inherit density',G,'inhD',0,1,.01,pct);
+  const row=el('div',{class:'row',style:'margin-top:8px'});
+  row.append(el('button',{class:'on',onclick:()=>{ spawn(); renderPanel(); }},'Spawn 6 children'));
+  row.append(el('button',{onclick:()=>{ CHILD=null; PARENT=SRC.map(e=>({...e})); GEN=0; CHILDREN=[]; recompute(); renderPanel(); }},'Revert to source'));
+  row.append(el('button',{onclick:()=>{ VAULT.push({name:'G'+GEN+'·'+(VAULT.length+1),g:genomeNow().map(e=>({...e}))}); renderPanel(); save(); }},'Keep current'));
+  row.append(el('span',{class:'small'},'Auto-evolve every'),(()=>{const s=el('select',{});[[0,'off'],[1,'1 loop'],[2,'2 loops'],[4,'4 loops'],[8,'8 loops']].forEach(([v,t])=>s.append(el('option',{value:v},t)));s.value=G.auto;s.onchange=()=>{G.auto=+s.value;save();};return s;})());
+  s.append(row);
+  const ch=el('div',{class:'children'}); s.append(ch);
+  CHILDREN.forEach((cg,i)=>{
+    const cv=el('canvas',{}); const card=el('div',{class:'child'+(CHILD===i?' aud':'')},cv);
+    cv.onclick=()=>{ CHILD=CHILD===i?null:i; recompute(); renderPanel(); };
+    card.append(el('div',{class:'btns'},el('button',{onclick:()=>{ CHILD=CHILD===i?null:i; recompute(); renderPanel(); }},CHILD===i?'■ stop':'▶ audition'),el('button',{onclick:()=>{ breed(i); renderPanel(); }},'Breed'),el('button',{onclick:()=>{ VAULT.push({name:'G'+(GEN+1)+'.'+(i+1),g:cg.map(e=>({...e}))}); renderPanel(); save(); }},'Keep')));
+    ch.append(card); setTimeout(()=>thumb(cv,cg),0);
+  });
+  if(VAULT.length){ s.append(el('h3',{style:'margin-top:12px'},'VAULT')); const v=el('div',{class:'vault'}); VAULT.forEach((x,i)=>{ v.append(el('div',{class:'grp'},el('button',{onclick:()=>{ PARENT=x.g.map(e=>({...e})); CHILD=null; CHILDREN=[]; recompute(); renderPanel(); }},'↺ '+x.name),el('button',{class:'ghost',onclick:()=>{ VAULT.splice(i,1); renderPanel(); save(); }},'×'))); }); s.append(v); }
+  P.append(s);
+}
+function thumb(cv,gn){ const [w,h,d]=sizeCanvas(cv); const c=cv.getContext('2d'); c.setTransform(d,0,0,d,0,0); c.clearRect(0,0,w,h); const lh=h/NL; gn.forEach(e=>{ c.fillStyle=LANES[e.l].col; c.globalAlpha=.3+.7*e.v; c.fillRect(e.p/L*w,e.l*lh+1,Math.max(2,w/L*.7),lh-2); }); c.globalAlpha=1; }
+function spawn(){ CHILDREN=[]; for(let i=0;i<6;i++) CHILDREN.push(mutate(PARENT,mulberry(hash32(seedFor('gen'),GEN,i,77)),S.gen,L)); CHILD=null; recompute(); }
+function breed(i,auto){ if(!CHILDREN[i]) return; PARENT=CHILDREN[i].map(e=>({...e})); GEN++; CHILD=null; spawn(); if(TAB==='genes'&&auto) renderPanel(); }
+
+function panelKit(P){
+  const s=el('div',{class:'sect'}); s.append(el('h3',{},'KIT'));
+  s.append(el('p',{class:'hint'},'Auto plays imported break slices when a loop is loaded, otherwise the built-in synth voices. Both layers slice and synth. Decay also sets slice length.'));
+  const k=el('div',{class:'kit'}); s.append(k);
+  LANES.forEach((l,i)=>{
+    const K=S.kit[i]; const card=el('div',{class:'lane'});
+    const m=el('button',{class:K.mute?'on':'',onclick:()=>{K.mute=!K.mute;m.classList.toggle('on',K.mute);save();}},'M');
+    const so=el('button',{class:K.solo?'on':'',onclick:()=>{K.solo=!K.solo;so.classList.toggle('on',K.solo);save();}},'S');
+    const src=el('select',{}); [['auto','Auto'],['synth','Synth'],['slice','Slice'],['both','Both']].forEach(([v,t])=>src.append(el('option',{value:v},t))); src.value=K.src; src.onchange=()=>{K.src=src.value;save();};
+    const tst=el('button',{onclick:async()=>{ await ensureAudio(); playHit(ac,chain.input,{l:i,v:.9,rv:false,sl:-1},ac.currentTime+.01); }},'▶');
+    card.append(el('div',{class:'top'},el('b',{style:'color:'+l.col},l.name),tst,m,so,src));
+    ctl(card,'Level',K,'lvl',0,1.5,.01,pct); ctl(card,'Tune',K,'tune',-24,24,.5,v=>(v>0?'+':'')+v+' st'); ctl(card,'Decay',K,'dec',.1,3,.01,x2);
+    k.append(card);
+  });
+  P.append(s);
+  const s2=el('div',{class:'sect'}); s2.append(el('h3',{},'MASTER')); const c=el('div',{class:'ctls'}); s2.append(c);
+  ctl(c,'Volume',S.master,'vol',0,1,.01,pct,()=>{updateMaster();save();$('#vol').value=S.master.vol;});
+  ctl(c,'Drive',S.master,'drive',0,1,.01,pct,()=>{updateMaster();save();});
+  ctl(c,'Tone (low-pass)',S.master,'cutoff',300,20000,10,v=>(v/1000).toFixed(1)+' kHz',()=>{updateMaster();save();});
+  P.append(s2);
+}
+function panelExport(P){
+  const E=S.exp; const s=el('div',{class:'sect'}); s.append(el('h3',{},'EXPORT'));
+  s.append(el('p',{class:'hint'},'Renders the exact performance from bar 1, with organisms, microtiming and per-loop variation, so the same seed and settings always give the same file. MIDI keeps the unquantized millisecond timing. The WAV wraps its tail back to the start so it loops cleanly in Drambo. Files arrive as one .zip.'));
+  const r=el('div',{class:'row'});
+  r.append(el('span',{class:'small'},'Length'),(()=>{const sel=el('select',{});[1,2,4,8,16,32].forEach(b=>sel.append(el('option',{value:b},b+' bar'+(b>1?'s':''))));sel.value=E.bars;sel.onchange=()=>{E.bars=+sel.value;save();};return sel;})());
+  const tg=(k,t)=>{const b=el('button',{class:E[k]?'on':'',onclick:()=>{E[k]=!E[k];b.classList.toggle('on',E[k]);save();}},t);return b;};
+  r.append(tg('mid','MIDI'),tg('wav','WAV'),tg('json','Preset'),tg('perLane','MIDI track per lane'));
+  s.append(r);
+  const nm=el('div',{class:'row notes',style:'margin-top:8px'}); nm.append(el('span',{class:'small'},'MIDI notes'));
+  LANES.forEach((l,i)=>{ const inp=el('input',{type:'number',min:0,max:127}); inp.value=E.notes[i]; inp.onchange=()=>{E.notes[i]=clamp(+inp.value|0,0,127);save();}; nm.append(el('span',{class:'small',style:'color:'+l.col},l.id),inp); });
+  s.append(nm);
+  const r2=el('div',{class:'row',style:'margin-top:10px'});
+  r2.append(el('button',{class:'on',onclick:doExport},'⬇ Export .zip'));
+  r2.append(el('button',{onclick:async()=>{ const ok=await saveFile(`kerf_${S.seed}.json`,JSON.stringify(preset(),null,1)); }},'Save preset .json'));
+  const fi=el('input',{type:'file',accept:'.json,application/json',class:'hidden'}); fi.onchange=async()=>{ try{ loadPreset(JSON.parse(await fi.files[0].text())); status('Preset loaded.'); }catch(e){ status('Not a KERF preset.'); } };
+  r2.append(el('button',{onclick:()=>fi.click()},'Load preset…'),fi);
+  r2.append(el('button',{onclick:async()=>{ try{ await navigator.clipboard.writeText(JSON.stringify(preset())); status('Preset copied to clipboard.'); }catch(e){ status('Clipboard blocked here.'); } }},'Copy preset'));
+  s.append(r2, el('div',{class:'status',id:'status'}));
+  if(BREAK) s.append(el('p',{class:'hint',style:'margin-top:8px'},'Presets store the slice map but not the audio, so re-import the same loop after loading one.'));
+  P.append(s);
+}
+function status(t){ const s=$('#status'); if(s) s.textContent=t; }
+function alertBox(t){ const s=$('#selinfo'); s.textContent=t; }
+function saveFileWeb(name,data){
+  try{
+    const blob=data instanceof Blob?data:new Blob([data],{type:name.endsWith('.zip')?'application/zip':'application/octet-stream'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); },4000);
+    status('Saved '+name); return true;
+  }catch(e){ status('Save failed: '+(e&&e.message||e)); return false; }
+}
+async function saveFile(name,data){
+  if(!downloadsNS){ return saveFileWeb(name,data); }
+  try{ await downloadsNS.save({filename:name,data}); status('Saved '+name); return true; }
+  catch(e){ status(e&&e.code==='declined'?'Download cancelled.':'Download failed: '+(e&&e.code||e)); return false; }
+}
+async function doExport(){
+  const E=S.exp; status('Rendering…');
+  const bars=E.bars, steps=bars*16, total=steps*stepDur();
+  let hits=collect(0,steps,ctxC(false)).map(h=>({...h,t:((h.t%total)+total)%total}));
+  hits.sort((a,b)=>a.t-b.t);
+  const files=[], base=`kerf_${S.ident}_${S.seed}_${S.bpm}bpm`;
+  if(E.mid) files.push({name:base+'.mid',data:buildMidi(hits,S.bpm,E.notes,E.perLane,bars)});
+  if(E.wav){
+    try{
+      const sr=44100, OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+      const tail=1.5, oc=new OAC(2,Math.ceil((total+tail)*sr),sr); const ch=buildChain(oc); ch.out.gain.value=S.master.vol;
+      hits.forEach(h=>playHit(oc,ch.input,h,h.t));
+      const buf=await oc.startRendering(); const n=Math.round(total*sr);
+      const chs=[0,1].map(c=>{ const src=buf.getChannelData(Math.min(c,buf.numberOfChannels-1)), o=new Float32Array(n); for(let i=0;i<src.length;i++) o[i%n]+=src[i]; return o; });
+      files.push({name:base+'.wav',data:encodeWav(chs,sr)});
+    }catch(e){ status('WAV render failed: '+e.message); }
+  }
+  if(E.json) files.push({name:base+'.json',data:new TextEncoder().encode(JSON.stringify(preset(),null,1))});
+  if(!files.length){ status('Pick at least one format.'); return; }
+  const z=makeZip(files);
+  await saveFile(base+'.zip',new Blob([z],{type:'application/zip'}));
+}
+
+/* ================= PRESETS / STATE ================= */
+function preset(){ return {kerf:1,S,L,SRC,PARENT,LOCKS,GEN,VAULT,slices:BREAK?{bars:BREAK.bars,name:BREAK.name,slices:BREAK.slices.map(s=>({s:s.s,e:s.e,l:s.l,v:s.v}))}:null}; }
+function mergeDeep(t,s){ for(const k in s){ if(s[k]&&typeof s[k]==='object'&&!Array.isArray(s[k])&&t[k]&&typeof t[k]==='object') mergeDeep(t[k],s[k]); else if(s[k]!==undefined) t[k]=s[k]; } return t; }
+function loadPreset(p){
+  if(!p||!p.kerf) throw 0;
+  S=mergeDeep(defaults(),p.S); L=p.L||32; SRC=p.SRC||builtinBreak(); PARENT=p.PARENT||SRC.map(e=>({...e})); LOCKS=p.LOCKS||[]; GEN=p.GEN||0; VAULT=p.VAULT||[]; CHILDREN=[]; CHILD=null;
+  if(BREAK&&p.slices&&p.slices.name===BREAK.name){ BREAK.bars=p.slices.bars; BREAK.slices=p.slices.slices; }
+  else if(!p.slices&&BREAK){ BREAK=null; }
+  else if(p.slices&&!BREAK){ SRC=SRC.map(e=>({...e,sl:-1})); PARENT=PARENT.map(e=>({...e,sl:-1})); LOCKS=LOCKS.map(e=>({...e,sl:-1})); }
+  syncHeader(); recompute(); renderPanel(); updateMaster();
+}
+let saveT=null;
+function save(){ dirty=true; clearTimeout(saveT); saveT=setTimeout(()=>{ try{ const p=preset(); p.slices=null; if(BREAK){ p.SRC=builtinBreak(); p.PARENT=p.SRC; p.LOCKS=[]; p.L=32; } localStorage.setItem('kerf.v1',JSON.stringify(p)); }catch(e){} },400); }
+
+/* ================= HEADER / MACRO ================= */
+function macroDesc(){
+  const c=S.chaos;
+  return c<.15?'Structured groove: the break as written, with only your microtiming and swing.':c<.4?'Jungle territory: occasional displacement, ghost notes and fragment repeats.':c<.6?'Balanced: every engine at its set amount.':c<.8?'Fractured IDM: polymeters fully in, irregular subdivisions, ratchets.':'Total mutation: recursive slicing, bursts, extreme microtiming.';
+}
+function syncHeader(){
+  $('#bpm').value=S.bpm; $('#seed').value=S.seed; $('#chaos').value=S.chaos; $('#vol').value=S.master.vol;
+  $('#chaosVal').textContent=Math.round(S.chaos*100)+'%  ·  ×'+macroM().toFixed(2); $('#chaosDesc').textContent=macroDesc();
+  document.querySelectorAll('#idents button').forEach(b=>b.classList.toggle('on',b.dataset.id===S.ident));
+  const h=$('#seedHist'); h.innerHTML='<option value="">history</option>'; SEEDHIST.forEach(s=>h.append(el('option',{value:s},s)));
+}
+function setSeed(s){ s=clamp(Math.floor(+s)||0,0,999999); if(s!==S.seed){ SEEDHIST=[S.seed,...SEEDHIST.filter(x=>x!==S.seed&&x!==s)].slice(0,16); } S.seed=s; if(CHILDREN.length) spawn(); syncHeader(); recompute(); if(TAB==='genes') renderPanel(); }
+function applyIdent(id){
+  const I=IDENTS[id]; S.ident=id; S.chaos=I.chaos; mergeDeep(S.dna,I.dna); mergeDeep(S.mic,I.mic); S.collide=I.collide;
+  I.org.forEach((o,i)=>{ Object.assign(S.org[i],o); });
+  setBpm(BREAK?S.bpm:I.bpm); syncHeader(); recompute(); renderPanel();
+}
+
+$('#play').onclick=togglePlay;
+$('#unlockBtn').onclick=async()=>{ await ensureAudio(); };
+$('#bpm').onchange=e=>setBpm(+e.target.value);
+$('#bpmDn').onclick=()=>setBpm(S.bpm-1); $('#bpmUp').onclick=()=>setBpm(S.bpm+1);
+$('#seed').onchange=e=>setSeed(e.target.value);
+$('#dice').onclick=()=>setSeed(Math.floor(Math.random()*999999));
+$('#seedHist').onchange=e=>{ if(e.target.value!=='') setSeed(e.target.value); };
+$('#chaos').oninput=e=>{ S.chaos=+e.target.value; syncHeader(); recompute(); };
+$('#vol').oninput=e=>{ S.master.vol=+e.target.value; updateMaster(); save(); };
+document.querySelectorAll('#idents button').forEach(b=>b.onclick=()=>applyIdent(b.dataset.id));
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{ MODE=b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b)); });
+$('#abOrig').onclick=()=>{ ORIG=!ORIG; $('#abOrig').classList.toggle('on',ORIG); dirty=true; };
+$('#showRef').onclick=()=>{ SHOWREF=!SHOWREF; $('#showRef').classList.toggle('on',SHOWREF); dirty=true; };
+$('#lockKS').onclick=()=>{ PATTERN.filter(e=>e.l<=1&&!e.lk).forEach(e=>LOCKS.push(stripFlags(e))); recompute(); renderSel(); };
+$('#clearLocks').onclick=()=>{ LOCKS=[]; recompute(); renderSel(); };
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ TAB=b.dataset.tab; document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b)); renderPanel(); });
+document.addEventListener('keydown',e=>{ if(e.code==='Space'&&e.target.tagName!=='INPUT'){ e.preventDefault(); togglePlay(); } });
+
+try{ const p=JSON.parse(localStorage.getItem('kerf.v1')||'null'); if(p) loadPreset(p); }catch(e){}
+syncHeader(); recompute(); renderPanel(); renderSel(); requestAnimationFrame(frame);
+(async()=>{ try{ if(window.claude&&window.claude.use){ downloadsNS=await window.claude.use('downloads'); } }catch(e){} })();
+setTimeout(async()=>{ if(!downloadsNS){ try{ if(window.claude&&window.claude.use) downloadsNS=await window.claude.use('downloads'); }catch(e){} } },1500);
+</script>
+<script>
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
+</script>
+</body>
+</html>
